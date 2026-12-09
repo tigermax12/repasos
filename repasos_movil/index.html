@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Repasos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#111318">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Repasos">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#111318;--card:#1c2028;--c2:#2a303c;--tx:#e8eaf0;--m:#9aa3b2;--ac:#4f8cff;--red:#dc2626;--or:#d97706;--gr:#16a34a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:12px 12px 90px;max-width:720px;margin:0 auto}
+h1{font-size:20px;margin:6px 4px 10px}h2{font-size:16px;margin:18px 4px 8px;display:flex;justify-content:space-between;align-items:center}
+.m{color:var(--m)}small{color:var(--m);display:block}
+button,input,select,textarea{font:inherit;color:var(--tx)}
+button{background:var(--ac);border:0;border-radius:10px;padding:10px 14px;font-weight:600;cursor:pointer}
+button.g{background:var(--c2)}button.d{background:#b91c1c}button.s{padding:6px 10px;font-size:14px}
+input,select,textarea{width:100%;background:var(--c2);border:1px solid #3a4150;border-radius:10px;padding:10px;margin-top:4px}
+label{display:block;margin-top:10px;font-weight:600;font-size:14px}
+.card{background:var(--card);border-radius:14px;padding:12px;margin:8px 0;display:flex;gap:12px;align-items:flex-start}
+.card.dn b{color:var(--m)}.b{flex:1;min-width:0;overflow-wrap:anywhere}
+.card input[type=checkbox]{width:28px;height:28px;margin:2px 0 0;accent-color:var(--gr);flex:none}
+.nt{color:#c9d1e0;margin-top:4px}
+.bd{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:8px;font-size:13px;font-weight:700;color:#fff}
+.red{background:var(--red)}.or{background:var(--or)}.gr{background:var(--gr)}.ac{background:var(--ac)}
+.nav{display:flex;gap:8px;align-items:center}.nav .dt{flex:1}.nav .dt b{font-size:18px}
+.bt{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.blk{background:var(--c2);border-radius:10px;padding:8px 10px;margin-top:8px}
+.th{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.th b{flex:1;min-width:120px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#161a21;border-top:1px solid #2a303c;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;background:none;border-radius:0;padding:12px 4px;font-size:13px;color:var(--m)}nav button.on{color:var(--ac)}
+#m{display:none;position:fixed;inset:0;background:#0009;align-items:flex-end;justify-content:center;z-index:9}#m.open{display:flex}
+.sh{background:var(--card);width:100%;max-width:720px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));max-height:92%;overflow:auto}
+.sh h3{margin:0 0 4px}.sh .bt button{flex:1}#er{color:#f87171;min-height:1em;margin:8px 0 0}
+#t{position:fixed;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom,0px));background:#e8eaf0;color:#111;padding:10px 14px;border-radius:10px;display:none;z-index:10;font-weight:600}
+textarea{min-height:90px;font-size:13px}
+</style>
+</head>
+<body>
+<h1>📘 Plan de estudio y repasos</h1>
+<div id="v"></div>
+<nav>
+<button data-a="v" data-v="hoy">📅<br>Hoy</button><button data-a="v" data-v="temas">📚<br>Temas</button><button data-a="v" data-v="hist">🗂<br>Historial</button><button data-a="v" data-v="aj">💾<br>Copia</button>
+</nav>
+<div id="m"></div><div id="t"></div>
+<script src="datos_iniciales.js"></script>
+<script>
+const I=[7,14,21,30],K='oposicion_v1',$=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const add=(s,n)=>{const d=P(s);d.setDate(d.getDate()+n);return iso(d)};
+const dd=(a,b)=>Math.round((P(a)-P(b))/864e5);
+const fmt=s=>s.split('-').reverse().join('/');
+const hoy=()=>iso(new Date());
+const norm=s=>(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const di=n=>I[Math.min(n,4)-1];            // días hasta el repaso nº n
+const pl=(n,a,b)=>n+' '+(n==1?a:b);
+function load(){try{const j=JSON.parse(localStorage.getItem(K));if(j&&j.temas&&j.ses&&j.rep)return j}catch(e){}
+if(window.SEED)return JSON.parse(JSON.stringify(window.SEED));
+return{temas:Array.from({length:23},(_,i)=>({n:i+1,name:'Tema '+(i+1)})),ses:[],rep:[],nid:1}}
+function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){toast('⚠ No se pudo guardar en este navegador')}}
+let S=load(),V='hoy',D=hoy(),open=new Set(),hq='',ht=0,M=null,tm;
+const tn=n=>(S.temas.find(t=>t.n===n)||{name:'?'}).name, SS=id=>S.ses.find(s=>s.id===id);
+function toast(x){const e=$('#t');e.textContent=x;e.style.display='block';clearTimeout(tm);tm=setTimeout(()=>e.style.display='none',4000)}
+function modal(h,fn){M=fn;$('#m').innerHTML='<div class="sh">'+h+'</div>';$('#m').className='open'}
+function closeM(){M=null;$('#m').className=''}
+function askC(msg,fn){modal(`<h3>${msg}</h3><div class="bt"><button class="g" data-a="x">Cancelar</button><button class="d" data-a="ok">Aceptar</button></div>`,()=>{fn();return''})}
+
+/* ---- lógica de repasos ---- */
+function done(id){const r=S.rep.find(x=>x.id===id);if(!r||r.done)return;
+ r.done=D<hoy()?D:hoy();                      // fecha de realización: día mostrado, sin pasar de hoy
+ const p=add(r.done,di(r.num+1));
+ S.rep.push({id:S.nid++,sid:r.sid,num:r.num+1,prog:p,done:null});save();toast('✔ Repaso completado. Próximo: '+fmt(p))}
+function undo(id){const r=S.rep.find(x=>x.id===id),n=S.rep.find(x=>x.sid===r.sid&&x.num===r.num+1);
+ if(n&&n.done){toast('No se puede desmarcar: el siguiente repaso ya está hecho');return}
+ S.rep=S.rep.filter(x=>x!==n);r.done=null;save()}
+
+/* ---- vistas ---- */
+function cardRep(r,h){const s=SS(r.sid),d=!!r.done;let st,c;
+ if(d){st='Completado';c='gr'}else{const a=dd(D,r.prog);if(a>0){st='Atrasado '+pl(a,'día','días');c='red'}else if(D===h){st='Pendiente hoy';c='or'}else{st='Programado';c='ac'}}
+ return`<div class="card ${d?'dn':''}"><input type="checkbox" data-a="chk" data-id="${r.id}" ${d?'checked':''}><div class="b"><b>${s.tema} · ${esc(tn(s.tema))}</b><div>${esc(s.rango)}</div><small>Repaso nº ${r.num} · Programado ${fmt(r.prog)}${d?' · Hecho '+fmt(r.done):''}</small>${s.notas?`<div class="nt">📝 ${esc(s.notas)}</div>`:''}<span class="bd ${c}">${st}</span></div></div>`}
+function cardSes(s,full){const rs=S.rep.filter(r=>r.sid===s.id).sort((a,b)=>a.num-b.num);
+ return`<div class="card"><div class="b"><b>${full?fmt(s.fecha)+' · ':''}${s.tema} · ${esc(tn(s.tema))}</b><div>${esc(s.rango)}</div>${s.notas?`<div class="nt">📝 ${esc(s.notas)}</div>`:''}${full?`<small>Repasos: ${rs.map(r=>r.done?'✔ '+r.num+'º '+fmt(r.done):'⏳ '+r.num+'º '+fmt(r.prog)).join(' · ')}${s.pausada?' · ⏸ pausado':''}</small>`:''}<div class="bt"><button class="s" data-a="edit" data-id="${s.id}">Editar</button>${full?`<button class="s g" data-a="pause" data-id="${s.id}">${s.pausada?'▶ Reanudar':'⏸ Pausar'}</button>`:''}<button class="s d" data-a="del" data-id="${s.id}">Eliminar</button></div></div></div>`}
+function vHoy(){const h=hoy(),df=dd(D,h),rel=df==0?'Hoy':df==1?'Mañana':df==-1?'Ayer':df>0?'Dentro de '+df+' días':'Hace '+(-df)+' días';
+ const R=S.rep.filter(r=>r.done?(r.done===D||r.prog===D):(!SS(r.sid).pausada&&r.prog<=D)).sort((a,b)=>(!!a.done-!!b.done)||a.prog.localeCompare(b.prog)||a.id-b.id);
+ const pn=R.filter(r=>!r.done).length,X=S.ses.filter(s=>s.fecha===D);
+ let f=P(D).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'});f=f[0].toUpperCase()+f.slice(1);
+ return`<div class="nav"><button data-a="prev">&lt;</button><button data-a="next">&gt;</button><div class="dt"><b>${f}</b><small>${rel}</small></div><button class="g" data-a="hoy">Hoy</button></div>
+<h2>🔁 Repasos · ${pl(pn,'pendiente','pendientes')}</h2>${R.map(r=>cardRep(r,h)).join('')||'<p class="m">🎉 No hay repasos para este día.</p>'}
+<h2>📖 Estudio registrado <button class="s" data-a="new">+ Añadir sesión</button></h2>${X.map(s=>cardSes(s)).join('')||'<p class="m">Aún no has registrado estudio este día.</p>'}`}
+function vTemas(){const h=hoy();return S.temas.map(t=>{const B=S.ses.filter(s=>s.tema===t.n),nr=S.rep.filter(r=>r.done&&SS(r.sid).tema===t.n).length,o=open.has(t.n);
+ return`<div class="card" style="display:block"><div class="th"><b>${t.n} · ${esc(t.name)}</b><span class="m">🔁 ${nr} · 📖 ${B.length}</span><button class="s g" data-a="ren" data-id="${t.n}">Renombrar</button>${B.length?`<button class="s" data-a="tog" data-id="${t.n}">${o?'Ocultar':'Bloques'}</button>`:''}</div>`+
+ (o?B.map(s=>{const hs=S.rep.filter(r=>r.sid===s.id&&r.done).length,p=S.rep.filter(r=>r.sid===s.id&&!r.done).map(r=>r.prog)[0];
+ return`<div class="blk"><b>${esc(s.rango)}</b><small>${pl(hs,'repaso','repasos')} · ${s.pausada?'⏸ Pausado':p?'Próximo: '+fmt(p)+(p<h?' (atrasado)':''):'Sin repaso pendiente'}</small><div class="bt"><button class="s g" data-a="pause" data-id="${s.id}">${s.pausada?'▶ Reanudar':'⏸ Pausar'}</button></div></div>`}).join(''):'')+'</div>'}).join('')}
+function vHist(){return`<input id="hq" placeholder="🔍 Buscar artículo, título, notas…" value="${esc(hq)}"><select id="ht"><option value="0">Todos los temas</option>${S.temas.map(t=>`<option value="${t.n}" ${t.n==ht?'selected':''}>${t.n} · ${esc(t.name)}</option>`).join('')}</select><div id="hl"></div>`}
+function lista(){const q=norm(hq.trim()),L=S.ses.filter(s=>(!ht||s.tema==ht)&&(!q||norm(s.rango+' '+s.notas+' '+tn(s.tema)).includes(q))).sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.id-a.id);
+ $('#hl').innerHTML=`<p class="m">${pl(L.length,'sesión','sesiones')}</p>`+(L.map(s=>cardSes(s,1)).join('')||'<p class="m">No hay registros que coincidan.</p>')}
+function vAj(){return`<h2>💾 Copia de seguridad</h2><p class="m">Tus datos se guardan solo en este navegador. Copia el texto de abajo y guárdalo (notas, correo…) de vez en cuando; sirve también para pasar los datos a otro dispositivo.</p><textarea id="ex" readonly>${esc(JSON.stringify(S))}</textarea><div class="bt"><button data-a="cp">Copiar copia</button></div>
+<h2>📥 Restaurar</h2><p class="m">Pega aquí una copia anterior. Sustituirá los datos actuales.</p><textarea id="im" placeholder="Pega aquí el texto de la copia"></textarea><div class="bt"><button data-a="imp">Restaurar</button></div>`}
+function render(){$('#v').innerHTML=({hoy:vHoy,temas:vTemas,hist:vHist,aj:vAj})[V]();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===V));if(V==='hist')lista()}
+
+/* ---- formularios ---- */
+function fSes(s){const v=s||{fecha:D,tema:1,rango:'',notas:''};
+ modal(`<h3>${s?'Editar sesión':'Nueva sesión de estudio'}</h3><label>Fecha<input id="f1" type="date" value="${v.fecha}"></label><label>Tema<select id="f2">${S.temas.map(t=>`<option value="${t.n}" ${t.n==v.tema?'selected':''}>${t.n} · ${esc(t.name)}</option>`).join('')}</select></label><label>Rango / parte estudiada<input id="f3" value="${esc(v.rango)}" placeholder="Del art. 1 al 25"></label><label>Notas rápidas (opcional)<textarea id="f4">${esc(v.notas)}</textarea></label><p id="er"></p><div class="bt"><button class="g" data-a="x">Cancelar</button><button data-a="ok">Guardar</button></div>`,()=>{
+  const f=$('#f1').value,t=+$('#f2').value,r=$('#f3').value.trim(),n=$('#f4').value.trim();
+  if(!f)return'Indica una fecha válida.';if(!r)return'Indica el rango o parte estudiada.';
+  if(s){const ch=s.fecha!==f&&!S.rep.some(x=>x.sid===s.id&&x.done);Object.assign(s,{fecha:f,tema:t,rango:r,notas:n});
+   if(ch){const x=S.rep.find(y=>y.sid===s.id&&y.num===1);if(x)x.prog=add(f,di(1))}toast('✔ Sesión actualizada')}
+  else{const id=S.nid++;S.ses.push({id,fecha:f,tema:t,rango:r,notas:n,pausada:false});S.rep.push({id:S.nid++,sid:id,num:1,prog:add(f,di(1)),done:null});toast('✔ Guardada. Primer repaso: '+fmt(add(f,di(1))))}
+  save();render();return''})}
+function fRen(n){modal(`<h3>Renombrar tema ${n}</h3><label>Nombre<input id="f1" value="${esc(tn(n))}"></label><p id="er"></p><div class="bt"><button class="g" data-a="x">Cancelar</button><button data-a="ok">Aceptar</button></div>`,()=>{
+ const v=$('#f1').value.trim();if(!v)return'Escribe un nombre.';S.temas.find(t=>t.n===n).name=v;save();render();return''})}
+
+/* ---- eventos ---- */
+document.addEventListener('click',e=>{
+ if(e.target.id==='m'){closeM();return}
+ const t=e.target.closest('[data-a]');if(!t||t.dataset.a==='chk')return;const a=t.dataset.a,id=+t.dataset.id;
+ if(a==='ok'){const er=M&&M();if(er)$('#er').textContent=er;else closeM();return}
+ if(a==='x'){closeM();return}
+ if(a==='v'){V=t.dataset.v;render();scrollTo(0,0);return}
+ if(a==='prev')D=add(D,-1);else if(a==='next')D=add(D,1);else if(a==='hoy')D=hoy();
+ else if(a==='new'){fSes(null);return}
+ else if(a==='edit'){fSes(SS(id));return}
+ else if(a==='del'){askC('¿Eliminar esta sesión y todos sus repasos?',()=>{S.ses=S.ses.filter(s=>s.id!==id);S.rep=S.rep.filter(r=>r.sid!==id);save();render();toast('🗑 Sesión eliminada')});return}
+ else if(a==='pause'){const s=SS(id);s.pausada=!s.pausada;save();toast(s.pausada?'⏸ Bloque pausado':'▶ Bloque reanudado')}
+ else if(a==='ren'){fRen(id);return}
+ else if(a==='tog'){open.has(id)?open.delete(id):open.add(id)}
+ else if(a==='cp'){const x=$('#ex');x.select();try{document.execCommand('copy');toast('Copiado')}catch(_){toast('Mantén pulsado el texto para copiarlo')}return}
+ else if(a==='imp'){let j;try{j=JSON.parse($('#im').value)}catch(_){}
+  if(!j||!j.temas||!j.ses||!j.rep){toast('El texto no es una copia válida');return}
+  askC('¿Sustituir todos los datos actuales por la copia?',()=>{S=j;save();render();toast('✔ Copia restaurada')});return}
+ render()});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.a==='chk'){t.checked?done(+t.dataset.id):undo(+t.dataset.id);render()}
+ else if(t.id==='ht'){ht=+t.value;lista()}});
+document.addEventListener('input',e=>{if(e.target.id==='hq'){hq=e.target.value;lista()}});
+render();
+try{if(!localStorage.getItem(K))save()}catch(e){}   // guarda los datos iniciales en el móvil la primera vez
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
